@@ -305,6 +305,7 @@
                 <thead>
                     <tr>
                         <th class="col-check">選取</th>
+                        <th style="width: 80px;">狀態</th>
                         <th class="col-num">編號</th>
                         <th class="col-date">發佈日期</th>
                         <th>標題</th>
@@ -464,9 +465,13 @@
             const tbody = document.getElementById("episodes-table-body");
             tbody.innerHTML = "";
             episodes.forEach((ep, i) => {
+                const statusBadge = ep.downloaded 
+                    ? `<span class="badge badge-completed">已下載</span>` 
+                    : `<span class="badge" style="background-color: #f3f4f6; color: #6b7280;">未下載</span>`;
                 const tr = document.createElement("tr");
                 tr.innerHTML = `
                     <td class="col-check"><input type="checkbox" class="ep-check" data-idx="${i}"></td>
+                    <td>${statusBadge}</td>
                     <td class="col-num">${i + 1}</td>
                     <td class="col-date">${ep.pub_date_str}</td>
                     <td style="font-weight: 500;">${ep.title}</td>

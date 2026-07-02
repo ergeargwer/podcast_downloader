@@ -75,3 +75,36 @@ def download_episode_web(url, podcast_title, episode_title, pub_date_str):
             except Exception:
                 pass
         raise e
+
+def check_exists(podcast_title, episode_title, pub_date_str, url):
+    """Checks if the episode has already been downloaded to the disk."""
+    home_podcasts = os.path.expanduser("~/podcasts")
+    
+    safe_podcast_title = sanitize_path_component(podcast_title)
+    if not safe_podcast_title:
+        safe_podcast_title = "Unknown_Podcast"
+        
+    yyyy_mm = "Unknown-Date"
+    if pub_date_str and len(pub_date_str) >= 7 and pub_date_str[4] == '-':
+        yyyy_mm = pub_date_str[:7]
+        
+    target_dir = os.path.join(home_podcasts, safe_podcast_title, yyyy_mm)
+    
+    ext = "mp3"
+    try:
+        url_path = url.split('?')[0].split('#')[0]
+        _, url_ext = os.path.splitext(url_path)
+        url_ext = url_ext.lstrip('.').lower()
+        if url_ext and len(url_ext) <= 4:
+            ext = url_ext
+    except Exception:
+        pass
+        
+    safe_episode_title = sanitize_path_component(episode_title)
+    if not safe_episode_title:
+        safe_episode_title = "Untitled_Episode"
+        
+    filename = f"{pub_date_str}_{safe_episode_title}.{ext}"
+    dest_path = os.path.join(target_dir, filename)
+    
+    return os.path.exists(dest_path)

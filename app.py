@@ -99,14 +99,21 @@ def list_episodes():
         podcast_title, episodes = podcast_rss.parse_rss_feed(rss_url)
         filtered = podcast_rss.filter_episodes(episodes, start_date, end_date)
         
-        # Format list to remove non-JSON serializable objects
+        # Format list to remove non-JSON serializable objects and check if already downloaded
         episodes_list = []
         for ep in filtered:
+            is_downloaded = downloader.check_exists(
+                podcast_title,
+                ep['title'],
+                ep['pub_date_str'],
+                ep['enclosure_url']
+            )
             episodes_list.append({
                 'title': ep['title'],
                 'pub_date_str': ep['pub_date_str'],
                 'enclosure_url': ep['enclosure_url'],
-                'duration': ep['duration']
+                'duration': ep['duration'],
+                'downloaded': is_downloaded
             })
             
         return jsonify({
