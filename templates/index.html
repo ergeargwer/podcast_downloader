@@ -262,6 +262,12 @@
 
     <!-- Step 1: Input URL -->
     <div id="step-1" class="step-card active">
+        <div class="form-group" id="history-group" style="display: none; margin-bottom: 20px;">
+            <label for="history-select">歷史紀錄 (選擇以自動填入)</label>
+            <select id="history-select" style="width: 100%; padding: 10px 12px; font-size: 14px; border: 1px solid #d1d5db; border-radius: 6px; background-color: #ffffff; color: #111827; box-sizing: border-box;">
+                <option value="">-- 請選擇歷史節目 --</option>
+            </select>
+        </div>
         <div class="form-group">
             <label for="podcast-url">請輸入 Apple Podcasts URL</label>
             <input type="text" id="podcast-url" placeholder="https://podcasts.apple.com/tw/podcast/...">
@@ -661,8 +667,47 @@
         rssUrl = "";
         podcastTitle = "";
         episodes = [];
+        loadHistory(); // Reload history dropdown
         showStep(1);
     });
+
+    // Helper: load and populate history dropdown
+    async function loadHistory() {
+        try {
+            const response = await fetch("/api/get_history");
+            const data = await response.json();
+            const selectEl = document.getElementById("history-select");
+            const groupEl = document.getElementById("history-group");
+
+            // Reset select dropdown to default
+            selectEl.innerHTML = '<option value="">-- 請選擇歷史節目 --</option>';
+
+            if (data.history && data.history.length > 0) {
+                data.history.forEach(item => {
+                    const opt = document.createElement("option");
+                    opt.value = item.url;
+                    opt.textContent = item.name;
+                    selectEl.appendChild(opt);
+                });
+                groupEl.style.display = "block";
+            } else {
+                groupEl.style.display = "none";
+            }
+        } catch (err) {
+            console.error("載入歷史紀錄失敗:", err);
+        }
+    }
+
+    // Auto-fill input on dropdown change
+    document.getElementById("history-select").addEventListener("change", (e) => {
+        const selectedUrl = e.target.value;
+        if (selectedUrl) {
+            document.getElementById("podcast-url").value = selectedUrl;
+        }
+    });
+
+    // Load history on initial page load
+    window.addEventListener("DOMContentLoaded", loadHistory);
 </script>
 
 </body>

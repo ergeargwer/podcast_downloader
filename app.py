@@ -10,6 +10,36 @@ import downloader
 
 app = Flask(__name__)
 
+HISTORY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'history.json')
+
+def read_history():
+    """Reads download history from local JSON file."""
+    if not os.path.exists(HISTORY_FILE):
+        return []
+    try:
+        with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return []
+
+def write_history(history_list):
+    """Writes download history to local JSON file."""
+    try:
+        with open(HISTORY_FILE, 'w', encoding='utf-8') as f:
+            json.dump(history_list, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+def add_to_history(url, name):
+    """Appends/updates a podcast in the history list (keeping recent 20)."""
+    history = read_history()
+    url_norm = url.strip()
+    # Remove if already exists so we can move it to the top/recent
+    history = [item for item in history if item.get('url', '').strip() != url_norm]
+    history.insert(0, {'url': url_norm, 'name': name})
+    history = history[:20]
+    write_history(history)
+
 # Global session dictionary to store download status
 download_sessions = {}
 
@@ -76,6 +106,10 @@ def fetch_podcast():
             feed_url = podcast_rss.get_rss_from_apple_podcast(url)
             
         podcast_title, episodes = podcast_rss.parse_rss_feed(feed_url)
+        
+        # Save search to history file
+        add_to_history(url, podcast_title)
+        
         return jsonify({
             "podcast_name": podcast_title,
             "rss_url": feed_url,
@@ -83,6 +117,13 @@ def fetch_podcast():
         })
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+@app.route('/api/get_history', methods=['GET'])
+def get_history():
+    """Retrieves list of historically downloaded podcasts."""
+    return jsonify({
+        "history": read_history()
+    })
 
 @app.route('/api/list_episodes', methods=['POST'])
 def list_episodes():
