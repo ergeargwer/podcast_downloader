@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Podcast MP3 下載工具</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif;
+            background-color: #f9fafb;
+            color: #111827;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.025);
+            padding: 30px;
+            width: 100%;
+            max-width: 800px;
+            box-sizing: border-box;
+        }
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 10px;
+            text-align: center;
+            color: #111827;
+        }
+        .divider {
+            height: 1px;
+            background-color: #e5e7eb;
+            margin-bottom: 25px;
+        }
+        .step-card {
+            display: none;
+        }
+        .step-card.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+        input[type="text"], input[type="date"] {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            box-sizing: border-box;
+            background-color: #ffffff;
+            color: #111827;
+            transition: border-color 0.15s ease;
+        }
+        input[type="text"]:focus, input[type="date"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        .btn {
+            display: inline-block;
+            background-color: #1f2937;
+            color: #ffffff;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .btn:hover {
+            background-color: #374151;
+        }
+        .btn-secondary {
+            background-color: #f3f4f6;
+            color: #374151;
+            border: 1px solid #d1d5db;
+            margin-bottom: 10px;
+            width: auto;
+        }
+        .btn-secondary:hover {
+            background-color: #e5e7eb;
+        }
+        .info-box {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .info-row:last-child {
+            margin-bottom: 0;
+        }
+        .info-label {
+            font-weight: 600;
+            color: #4b5563;
+        }
+        .date-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            background-color: #ffffff;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 13px;
+        }
+        th {
+            background-color: #f9fafb;
+            color: #374151;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        tr:hover {
+            background-color: #f9fafb;
+        }
+        .col-check { width: 40px; text-align: center; }
+        .col-num { width: 50px; text-align: center; }
+        .col-date { width: 100px; }
+        .col-duration { width: 80px; text-align: center; }
+        .progress-container {
+            margin: 30px 0;
+            text-align: center;
+        }
+        .progress-text {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #374151;
+        }
+        .progress-bar {
+            background-color: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            border-radius: 9999px;
+            height: 18px;
+            width: 100%;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+        .progress-fill {
+            background-color: #2563eb;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .log-box {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+            color: #4b5563;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 4px;
+        }
+        .badge-completed { background-color: #d1fae5; color: #065f46; }
+        .badge-skipped { background-color: #fef3c7; color: #92400e; }
+        .badge-failed { background-color: #fee2e2; color: #991b1b; }
+        .summary-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .stat-card {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 15px 10px;
+        }
+        .stat-val {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 600;
+        }
+        .error-message {
+            background-color: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Podcast MP3 下載工具</h1>
+    <div class="divider"></div>
+    
+    <!-- Error Alert Box -->
+    <div id="error-alert" class="error-message"></div>
+
+    <!-- Step 1: Input URL -->
+    <div id="step-1" class="step-card active">
+        <div class="form-group">
+            <label for="podcast-url">請輸入 Apple Podcasts URL</label>
+            <input type="text" id="podcast-url" placeholder="https://podcasts.apple.com/tw/podcast/...">
+        </div>
+        <button id="btn-fetch" class="btn">取得節目資訊</button>
+    </div>
+
+    <!-- Step 2: Show Info & Date Range -->
+    <div id="step-2" class="step-card">
+        <div class="info-box">
+            <div class="info-row">
+                <span class="info-label">節目名稱</span>
+                <span id="podcast-name-val"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">總集數</span>
+                <span id="podcast-total-val"></span>
+            </div>
+        </div>
+        <div class="date-grid">
+            <div class="form-group">
+                <label for="start-date">開始日期</label>
+                <input type="date" id="start-date">
+            </div>
+            <div class="form-group">
+                <label for="end-date">結束日期</label>
+                <input type="date" id="end-date">
+            </div>
+        </div>
+        <button id="btn-list-episodes" class="btn">列出單集</button>
+    </div>
+
+    <!-- Step 3: Episodes list table -->
+    <div id="step-3" class="step-card">
+        <div class="table-controls">
+            <button id="btn-toggle-select" class="btn btn-secondary">全選 / 取消全選</button>
+            <span id="selected-count-label" style="font-size: 13px; color: #4b5563; font-weight: 600;">已選擇 0 單集</span>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="col-check">選取</th>
+                        <th class="col-num">編號</th>
+                        <th class="col-date">發佈日期</th>
+                        <th>標題</th>
+                        <th class="col-duration">時長</th>
+                    </tr>
+                </thead>
+                <tbody id="episodes-table-body">
+                </tbody>
+            </table>
+        </div>
+        <button id="btn-download" class="btn">下載選取單集</button>
+    </div>
+
+    <!-- Step 4: Progress -->
+    <div id="step-4" class="step-card">
+        <div class="progress-container">
+            <div id="progress-status-text" class="progress-text">準備下載中...</div>
+            <div class="progress-bar">
+                <div id="progress-fill-bar" class="progress-fill"></div>
+            </div>
+            <div id="progress-percent-text" style="font-size: 13px; color: #6b7280; font-weight: 600; margin-top: 5px;">0%</div>
+        </div>
+        <div class="log-box" id="download-logs">
+        </div>
+    </div>
+
+    <!-- Step 5: Completed results -->
+    <div id="step-5" class="step-card">
+        <div class="summary-stats">
+            <div class="stat-card">
+                <div id="stat-completed" class="stat-val" style="color: #059669;">0</div>
+                <div class="stat-label">下載完成</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-skipped" class="stat-val" style="color: #d97706;">0</div>
+                <div class="stat-label">已存在略過</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-failed" class="stat-val" style="color: #dc2626;">0</div>
+                <div class="stat-label">下載失敗</div>
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">狀態</th>
+                        <th style="width: 100px;">發佈日期</th>
+                        <th>標題</th>
+                        <th>下載結果 / 存放路徑</th>
+                    </tr>
+                </thead>
+                <tbody id="results-table-body">
+                </tbody>
+            </table>
+        </div>
+        <button id="btn-restart" class="btn">返回首頁（重新查詢）</button>
+    </div>
+
+</div>
+
+<script>
+    // State management variables
+    let rssUrl = "";
+    let podcastTitle = "";
+    let episodes = [];
+    let allSelected = false;
+
+    // Helper: show error alert
+    function showError(msg) {
+        const alertBox = document.getElementById("error-alert");
+        if (msg) {
+            alertBox.textContent = msg;
+            alertBox.style.display = "block";
+        } else {
+            alertBox.style.display = "none";
+        }
+    }
+
+    // Helper: switch active step card
+    function showStep(stepNum) {
+        showError(""); // clear errors when changing step
+        document.querySelectorAll(".step-card").forEach(card => card.classList.remove("active"));
+        document.getElementById(`step-${stepNum}`).classList.add("active");
+    }
+
+    // Event: Step 1 -> Get podcast info
+    document.getElementById("btn-fetch").addEventListener("click", async () => {
+        const urlInput = document.getElementById("podcast-url").value.trim();
+        if (!urlInput) {
+            showError("請輸入 Apple Podcasts 節目網址。");
+            return;
+        }
+
+        const btn = document.getElementById("btn-fetch");
+        btn.disabled = true;
+        btn.textContent = "查詢中...";
+
+        try {
+            const response = await fetch("/api/fetch_podcast", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ url: urlInput })
+            });
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || "查詢失敗，請確認網址是否正確。");
+            }
+
+            rssUrl = data.rss_url;
+            podcastTitle = data.podcast_name;
+            document.getElementById("podcast-name-val").textContent = data.podcast_name;
+            document.getElementById("podcast-total-val").textContent = data.total_count + " 集";
+
+            showStep(2);
+        } catch (err) {
+            showError(err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "取得節目資訊";
+        }
+    });
+
+    // Event: Step 2 -> List episodes with date filters
+    document.getElementById("btn-list-episodes").addEventListener("click", async () => {
+        const startDate = document.getElementById("start-date").value;
+        const endDate = document.getElementById("end-date").value;
+
+        const btn = document.getElementById("btn-list-episodes");
+        btn.disabled = true;
+        btn.textContent = "載入中...";
+
+        try {
+            const response = await fetch("/api/list_episodes", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    rss_url: rssUrl,
+                    start_date: startDate,
+                    end_date: endDate
+                })
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "無法載入單集清單。");
+            }
+
+            episodes = data.episodes;
+            if (episodes.length === 0) {
+                throw new Error("此日期區間內沒有任何單集。");
+            }
+
+            // Populate table body
+            const tbody = document.getElementById("episodes-table-body");
+            tbody.innerHTML = "";
+            episodes.forEach((ep, i) => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td class="col-check"><input type="checkbox" class="ep-check" data-idx="${i}"></td>
+                    <td class="col-num">${i + 1}</td>
+                    <td class="col-date">${ep.pub_date_str}</td>
+                    <td style="font-weight: 500;">${ep.title}</td>
+                    <td class="col-duration">${ep.duration}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Set up checkbox event listeners
+            document.querySelectorAll(".ep-check").forEach(chk => {
+                chk.addEventListener("change", updateSelectedCount);
+            });
+
+            allSelected = false;
+            updateSelectedCount();
+            showStep(3);
+        } catch (err) {
+            showError(err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "列出單集";
+        }
+    });
+
+    // Helper: update selected episodes count label
+    function updateSelectedCount() {
+        const checkedCount = document.querySelectorAll(".ep-check:checked").length;
+        document.getElementById("selected-count-label").textContent = `已選擇 ${checkedCount} 單集`;
+    }
+
+    // Event: Step 3 toggle select all / deselect all
+    document.getElementById("btn-toggle-select").addEventListener("click", () => {
+        allSelected = !allSelected;
+        document.querySelectorAll(".ep-check").forEach(chk => {
+            chk.checked = allSelected;
+        });
+        updateSelectedCount();
+    });
+
+    // Event: Step 3 -> Download selected episodes
+    document.getElementById("btn-download").addEventListener("click", async () => {
+        const checkedBoxes = document.querySelectorAll(".ep-check:checked");
+        if (checkedBoxes.length === 0) {
+            showError("請至少勾選一集進行下載。");
+            return;
+        }
+
+        const selectedEpisodes = [];
+        checkedBoxes.forEach(chk => {
+            const idx = parseInt(chk.getAttribute("data-idx"));
+            selectedEpisodes.push(episodes[idx]);
+        });
+
+        const btn = document.getElementById("btn-download");
+        btn.disabled = true;
+        btn.textContent = "啟動中...";
+
+        try {
+            const response = await fetch("/api/download", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    rss_url: rssUrl,
+                    podcast_title: podcastTitle,
+                    episodes: selectedEpisodes
+                })
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "啟動下載任務失敗。");
+            }
+
+            // Clear previous progress UI
+            document.getElementById("progress-fill-bar").style.width = "0%";
+            document.getElementById("progress-percent-text").textContent = "0%";
+            document.getElementById("progress-status-text").textContent = "準備下載中...";
+            document.getElementById("download-logs").innerHTML = "";
+
+            showStep(4);
+
+            // Connect to EventSource (SSE) for progress updates
+            const eventSource = new EventSource(`/api/download_progress?session_id=${data.session_id}`);
+            const logsBox = document.getElementById("download-logs");
+
+            eventSource.onmessage = (event) => {
+                const state = JSON.parse(event.data);
+                
+                // Update progress bar
+                const percent = state.progress_percent;
+                document.getElementById("progress-fill-bar").style.width = `${percent}%`;
+                document.getElementById("progress-percent-text").textContent = `${percent}%`;
+
+                // Update text status
+                if (state.status === 'downloading') {
+                    const statusText = `[${state.current_index}/${state.total}] 下載中：${state.current_title}`;
+                    document.getElementById("progress-status-text").textContent = statusText;
+
+                    // Append to logs if not already logged
+                    const logId = `log-${state.current_index}`;
+                    if (!document.getElementById(logId)) {
+                        const entry = document.createElement("div");
+                        entry.id = logId;
+                        entry.className = "log-entry";
+                        entry.textContent = `[${state.current_index}/${state.total}] 下載：${state.current_title} ...`;
+                        logsBox.appendChild(entry);
+                        logsBox.scrollTop = logsBox.scrollHeight;
+                    }
+                }
+
+                // Handle completion
+                if (state.done) {
+                    eventSource.close();
+                    displayResults(state.results);
+                }
+            };
+
+            eventSource.onerror = (err) => {
+                eventSource.close();
+                showError("與伺服器的連線中斷。");
+                btn.disabled = false;
+                btn.textContent = "下載選取單集";
+            };
+
+        } catch (err) {
+            showError(err.message);
+            btn.disabled = false;
+            btn.textContent = "下載選取單集";
+        }
+    });
+
+    // Helper: Step 5 display final results
+    function displayResults(results) {
+        let completed = 0;
+        let skipped = 0;
+        let failed = 0;
+
+        const tbody = document.getElementById("results-table-body");
+        tbody.innerHTML = "";
+
+        results.forEach(res => {
+            let statusBadge = "";
+            let details = "";
+
+            if (res.status === 'completed') {
+                completed++;
+                statusBadge = `<span class="badge badge-completed">完成</span>`;
+                details = `<span style="font-family: monospace; font-size: 12px; color: #047857;">${res.path}</span>`;
+            } else if (res.status === 'skipped') {
+                skipped++;
+                statusBadge = `<span class="badge badge-skipped">略過</span>`;
+                details = `<span style="font-family: monospace; font-size: 12px; color: #b45309;">已存在，略過</span>`;
+            } else {
+                failed++;
+                statusBadge = `<span class="badge badge-failed">失敗</span>`;
+                details = `<span style="color: #b91c1c; font-size: 12px;">${res.error || "下載失敗"}</span>`;
+            }
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${statusBadge}</td>
+                <td>${res.pub_date_str}</td>
+                <td style="font-weight: 500;">${res.title}</td>
+                <td>${details}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Set statistics counters
+        document.getElementById("stat-completed").textContent = completed;
+        document.getElementById("stat-skipped").textContent = skipped;
+        document.getElementById("stat-failed").textContent = failed;
+
+        // Enable download button on step 3 for future uses
+        document.getElementById("btn-download").disabled = false;
+        document.getElementById("btn-download").textContent = "下載選取單集";
+
+        showStep(5);
+    }
+
+    // Event: Step 5 -> Restart
+    document.getElementById("btn-restart").addEventListener("click", () => {
+        // Reset URL input and date pickers
+        document.getElementById("podcast-url").value = "";
+        document.getElementById("start-date").value = "";
+        document.getElementById("end-date").value = "";
+        rssUrl = "";
+        podcastTitle = "";
+        episodes = [];
+        showStep(1);
+    });
+</script>
+
+</body>
+</html>
